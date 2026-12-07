@@ -4,7 +4,7 @@ import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from scanner import scan
+from fusion import scan
 from local_tools import extract_text, explain
 
 PORT = 8765
@@ -63,7 +63,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             return self.reply({"error":"Expected JSON"}, 415)
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            lengths = self.headers.get_all("Content-Length") or []
+            if self.headers.get("Transfer-Encoding") is not None or len(lengths) != 1 or not re.fullmatch(r"[0-9]+", lengths[0]):
+                self.close_connection = True
+                return self.reply({"error":"Invalid request framing"}, 400)
+            length = int(lengths[0])
             if not 0 < length <= 2900000:
                 return self.reply({"error":"Invalid request size"}, 413)
             self.connection.settimeout(10)

@@ -1,6 +1,6 @@
-# ScamShield
+# KAVACH × ScamShield Fusion
 
-Independent, AI-assisted prototype for privacy-first scam triage, developed in this repository for its owner, rishi-2005-code. This is not a copy or a fork of that unlicensed repository; its source code and historical authorship are not included.
+Fusion branch combining the independently implemented [KAVACH](https://github.com/rishi-2005-code/KAVACH) and [ScamShield](https://github.com/rishi-2005-code/ScamShield) projects, created with AI assistance. Original third-party project source was not imported. Both main branches remain unchanged.
 
 ## Quick start (macOS, Linux, Windows)
 
@@ -11,6 +11,13 @@ python3 app.py
 ```
 
 Open http://127.0.0.1:8765. Paste a message or URL, or optionally upload a PNG/JPEG screenshot. The server binds only to loopback and does not retain input.
+
+## Combined detection
+
+- KAVACH contributes UPI intent validation, digital arrest, KYC, prepaid task, refund/QR and job-fee patterns, and contextual recovery guidance.
+- ScamShield contributes TF-IDF retrieval, exact local domain indicators, OCR and its opt-in browser extension.
+- The fusion layer maps equivalent finding IDs and scores each canonical signal only once, records engine provenance and preserves the original ScamShield weights for common rules. Specialized signals remain heuristic. Agreement is not independent evidence of accuracy.
+- Paste decoded UPI QR text; scanning actual QR images is not implemented. Screenshot OCR extracts visible text only.
 
 ## Capabilities
 
