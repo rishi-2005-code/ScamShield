@@ -43,6 +43,12 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body["score"], 42)
         self.assertIn("ai_notice", body)
+    def test_ambiguous_input_rejected(self):
+        self.assertEqual(self.request({"text":"hello","image":"abc"})[0], 400)
+    def test_missing_input_rejected(self):
+        self.assertEqual(self.request({"local_ai":False})[0], 400)
+    def test_transfer_encoding_rejected(self):
+        self.assertEqual(self.request({"text":"hello"}, {"Transfer-Encoding":"chunked"})[0], 400)
     def test_invalid_body(self):
         self.assertEqual(self.request([])[0], 400)
 
