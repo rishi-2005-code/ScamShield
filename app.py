@@ -1,0 +1,86 @@
+"""Loopback web/API service. No input persistence or external network lookups."""
+import json
+import os
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from scanner import scan
+from local_tools import extract_text, explain
+
+PORT = 8765
+ORIGIN = f"http://127.0.0.1:{PORT}"
+EXTENSION_ID = os.environ.get("SCAMSHIELD_EXTENSION_ID", "")
+EXT_ORIGIN = "chrome-extension://" + EXTENSION_ID if re.fullmatch("[a-p]{32}", EXTENSION_ID) else None
+PAGE = Path(__file__).with_name("index.html")
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def valid_host(self):
+        return self.headers.get("Host") == f"127.0.0.1:{PORT}"
+
+    def valid_origin(self):
+        origin = self.headers.get("Origin")
+        return origin is None or origin == ORIGIN or (EXT_ORIGIN is not None and origin == EXT_ORIGIN)
+
+    def send_data(self, data, status, mime):
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        if EXT_ORIGIN and self.headers.get("Origin") == EXT_ORIGIN:
+            self.send_header("Access-Control-Allow-Origin", EXT_ORIGIN)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-ScamShield")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def reply(self, body, status=200):
+        self.send_data(json.dumps(body, ensure_ascii=False).encode(), status, "application/json; charset=utf-8")
+
+    def do_GET(self):
+        if not self.valid_host():
+            return self.reply({"error":"Invalid host"}, 403)
+        if self.path == "/":
+            return self.send_data(PAGE.read_bytes(), 200, "text/html; charset=utf-8")
+        self.reply({"error":"Not found"}, 404)
+
+    def do_OPTIONS(self):
+        if self.valid_host() and EXT_ORIGIN and self.headers.get("Origin") == EXT_ORIGIN and self.path == "/api/scan":
+            return self.send_data(b"", 204, "text/plain")
+        self.reply({"error":"Not permitted"}, 403)
+
+    def do_POST(self):
+        if self.path != "/api/scan":
+            return self.reply({"error":"Not found"}, 404)
+        if not self.valid_host() or not self.valid_origin() or self.headers.get("X-ScamShield") != "1":
+            return self.reply({"error":"Not permitted"}, 403)
+        if self.headers.get_content_type() != "application/json":
+            return self.reply({"error":"Expected JSON"}, 415)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 2900000:
+                return self.reply({"error":"Invalid request size"}, 413)
+            self.connection.settimeout(10)
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("Expected a JSON object.")
+            value = extract_text(data["image"]) if "image" in data else data.get("text")
+            result = scan(value)
+            if data.get("local_ai") is True:
+                try:
+                    result["ai_explanation"] = explain(result)
+                except (ValueError, OSError, TypeError):
+                    result["ai_notice"] = "Local AI unavailable; rule-based result is unchanged."
+            self.reply(result)
+        except (ValueError, TypeError, OSError) as exc:
+            self.reply({"error": str(exc) if isinstance(exc, ValueError) else "Request could not be processed."}, 400)
+
+if __name__ == "__main__":
+    print(f"ScamShield is running at {ORIGIN}")
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
