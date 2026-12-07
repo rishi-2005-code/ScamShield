@@ -40,12 +40,15 @@ def tokens(value):
 def retrieve(text, examples=None, limit=5):
     if examples is None:
         examples = json.loads((DATA / "examples.json").read_text(encoding="utf-8"))
+    if not examples or limit <= 0:
+        return []
     documents = [Counter(tokens(e["text"])) for e in examples]
     df = Counter(t for doc in documents for t in doc)
     def vector(counts):
         return {t: n * (1 + math.log((len(documents)+1)/(df[t]+1)))
                 for t, n in counts.items()}
-    query = vector(Counter(tokens(text)))
+    # Ignore out-of-vocabulary terms: they have no learned corpus weight.
+    query = vector(Counter(t for t in tokens(text) if t in df))
     def norm(v):
         return math.sqrt(sum(x*x for x in v.values()))
     qnorm = norm(query)

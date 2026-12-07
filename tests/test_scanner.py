@@ -21,6 +21,18 @@ class ScannerTests(unittest.TestCase):
         r = retrieve("Bank verification request asks for OTP password and threatens account suspension")
         self.assertEqual(r[0]["label"], "Credential theft")
         self.assertAlmostEqual(r[0]["similarity"], 1.0, places=4)
+    def test_out_of_vocabulary_words_do_not_distort_retrieval(self):
+        examples = [
+            {"text":"bank password", "label":"credentials", "advice":"verify"},
+            {"text":"delivery parcel", "label":"delivery", "advice":"check"},
+        ]
+        baseline = retrieve("bank password", examples)
+        noisy = retrieve("bank password zzzqqq arbitraryunknown", examples)
+        self.assertEqual(baseline, noisy)
+        self.assertEqual(baseline[0]["similarity"], 1.0)
+        self.assertEqual(retrieve("bank", []), [])
+        self.assertEqual(retrieve("bank", examples, limit=0), [])
+
     def test_unknown_query(self):
         self.assertEqual(retrieve("zzzzzzqqqq"), [])
     def test_url_host(self):
