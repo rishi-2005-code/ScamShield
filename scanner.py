@@ -47,8 +47,8 @@ def retrieve(text, examples=None, limit=5):
     def vector(counts):
         return {t: n * (1 + math.log((len(documents)+1)/(df[t]+1)))
                 for t, n in counts.items()}
-    # Ignore out-of-vocabulary terms: they have no learned corpus weight.
-    query = vector(Counter(t for t in tokens(text) if t in df))
+    # Keep unknown words in the query norm so partial matches remain partial.
+    query = vector(Counter(tokens(text)))
     def norm(v):
         return math.sqrt(sum(x*x for x in v.values()))
     qnorm = norm(query)
