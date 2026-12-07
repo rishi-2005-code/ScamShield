@@ -1,6 +1,6 @@
 # ScamShield
 
-Independent, AI-assisted prototype for privacy-first scam triage, developed in this repository for its owner, rishi-2005-code. Inspired by the general problem of consumer fraud protection and the public project [Harjotsingh00/ScamShield-](https://github.com/Harjotsingh00/ScamShield-). This is not a copy or a fork of that unlicensed repository; its source code and historical authorship are not included.
+Independent, AI-assisted prototype for privacy-first scam triage, developed in this repository for its owner, rishi-2005-code. This is not a copy or a fork of that unlicensed repository; its source code and historical authorship are not included.
 
 ## Quick start (macOS, Linux, Windows)
 
