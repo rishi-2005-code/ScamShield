@@ -63,13 +63,22 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             return self.reply({"error":"Expected JSON"}, 415)
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            lengths = self.headers.get_all("Content-Length") or []
+            if self.headers.get("Transfer-Encoding") is not None or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,10}", lengths[0]):
+                self.close_connection = True
+                return self.reply({"error":"Invalid request framing"}, 400)
+            length = int(lengths[0])
             if not 0 < length <= 2900000:
                 return self.reply({"error":"Invalid request size"}, 413)
             self.connection.settimeout(10)
-            data = json.loads(self.rfile.read(length))
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                return self.reply({"error":"Incomplete request"}, 400)
+            data = json.loads(raw)
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON object.")
+            if ("image" in data) == ("text" in data):
+                raise ValueError("Provide exactly one of text or image.")
             value = extract_text(data["image"]) if "image" in data else data.get("text")
             result = scan(value)
             if data.get("local_ai") is True:
@@ -78,6 +87,8 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError, OSError, TypeError):
                     result["ai_notice"] = "Local AI unavailable; rule-based result is unchanged."
             self.reply(result)
+        except (json.JSONDecodeError, UnicodeError, RecursionError):
+            self.reply({"error":"Invalid JSON request."}, 400)
         except (ValueError, TypeError, OSError) as exc:
             self.reply({"error": str(exc) if isinstance(exc, ValueError) else "Request could not be processed."}, 400)
 
