@@ -6,7 +6,29 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from urllib.request import Request, build_opener, ProxyHandler
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+
+MAX_MODEL_RESPONSE = 128000
+
+class NoRedirect(HTTPRedirectHandler):
+    """Never send a request outside the fixed loopback model endpoint."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def parse_model_response(response):
+    raw = response.read(MAX_MODEL_RESPONSE + 1)
+    if len(raw) > MAX_MODEL_RESPONSE:
+        raise ValueError("Local model response exceeds size limit.")
+    try:
+        body = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError("Invalid local model response.") from exc
+    if not isinstance(body, dict):
+        raise ValueError("Unexpected local model response.")
+    value = body.get("response")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Empty model explanation.")
+    return value.strip()[:3000]
 
 def extract_text(encoded):
     if not isinstance(encoded, str) or len(encoded) > 2800000:
@@ -53,9 +75,5 @@ def explain(result):
                       data=json.dumps({"model":"llama3.2:3b","prompt":prompt,"stream":False,
                                        "options":{"num_predict":160,"temperature":0.1}}).encode(),
                       headers={"Content-Type":"application/json"}, method="POST")
-    with build_opener(ProxyHandler({})).open(request, timeout=30) as response:
-        body = json.loads(response.read(128000))
-    value = body.get("response")
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("Empty model explanation.")
-    return value.strip()[:3000]
+    with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=30) as response:
+        return parse_model_response(response)
