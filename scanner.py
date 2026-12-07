@@ -44,7 +44,7 @@ def retrieve(text, examples=None, limit=5):
     df = Counter(t for doc in documents for t in doc)
     def vector(counts):
         return {t: n * (1 + math.log((len(documents)+1)/(df[t]+1)))
-                for t, n in counts.items() if t in df}
+                for t, n in counts.items()}
     query = vector(Counter(tokens(text)))
     def norm(v):
         return math.sqrt(sum(x*x for x in v.values()))
@@ -55,21 +55,43 @@ def retrieve(text, examples=None, limit=5):
         denom = qnorm * norm(vec)
         sim = sum(v * vec.get(t, 0) for t, v in query.items()) / denom if denom else 0
         if sim > 0:
-            ranked.append({"label": example["label"], "similarity": round(sim, 4), "advice": example["advice"]})
-    return sorted(ranked, key=lambda x: x["similarity"], reverse=True)[:limit]
+            ranked.append({"label": example["label"], "similarity": round(min(1.0, sim), 4), "advice": example["advice"]})
+    return sorted(ranked, key=lambda x: x["similarity"], reverse=True)[:max(0, limit)]
+
+def canonical_host(host):
+    """Return an ASCII hostname, or reject malformed domain labels."""
+    host = host.rstrip(".").lower()
+    if not host:
+        raise ValueError("Empty hostname")
+    try:
+        return ipaddress.ip_address(host).compressed
+    except ValueError:
+        pass
+    result = host.encode("idna").decode("ascii")
+    if len(result) > 253 or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                                for label in result.split(".")):
+        raise ValueError("Invalid hostname")
+    return result
 
 def indicators():
     path = DATA / "blocked_domains.txt"
     if not path.exists():
         return set()
-    return {line.strip().lower().rstrip(".") for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.lstrip().startswith("#")}
+    hosts = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            try:
+                hosts.add(canonical_host(line))
+            except (ValueError, UnicodeError):
+                continue
+    return hosts
 
 def inspect_url(raw, blocked):
     result = []
     try:
         parts = urlsplit("https://" + raw if raw.lower().startswith("www.") else raw)
-        host = (parts.hostname or "").rstrip(".").encode("idna").decode("ascii").lower()
+        host = canonical_host(parts.hostname or "")
         if not host or parts.scheme not in ("http", "https"):
             raise ValueError("invalid URL")
         if parts.port is not None and not 1 <= parts.port <= 65535:
@@ -84,7 +106,7 @@ def inspect_url(raw, blocked):
         result.append(("indicator", 55, "Host matches an exact local threat indicator."))
     if host in SHORTENERS:
         result.append(("shortener", 12, "Shortened link hides the destination."))
-    if any(part.startswith("xn--") for part in host.split(".")):
+    if not (parts.hostname or "").isascii() or any(part.startswith("xn--") for part in host.split(".")):
         result.append(("idn", 10, "Internationalized domain: verify the actual identity."))
     try:
         ipaddress.ip_address(host)
@@ -96,6 +118,7 @@ def inspect_url(raw, blocked):
 def scan(text, blocked=None):
     if not isinstance(text, str) or not text.strip() or len(text) > 16000:
         raise ValueError("Enter 1–16,000 characters of text.")
+    original = text
     text = normalize(text)
     found = {}
     def add(rule, weight, message):
@@ -105,7 +128,7 @@ def scan(text, blocked=None):
             add(rule, weight, message)
     domains = []
     blocked = indicators() if blocked is None else blocked
-    for raw in URL.findall(text)[:30]:
+    for raw in URL.findall(original)[:30]:
         host, signals = inspect_url(raw.rstrip(".,;!?)"), blocked)
         if host and host not in domains:
             domains.append(host)
