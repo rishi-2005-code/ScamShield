@@ -38,5 +38,25 @@
     "label": "Hindi impersonation",
     "text": "पुलिस गिरफ्तारी पैसे भेजें तुरंत भुगतान",
     "advice": "Verify independently with the relevant authority."
+  },
+  {
+    "label": "Digital arrest impersonation",
+    "text": "digital arrest video call police customs threaten custody",
+    "advice": "Contact the actual authority independently; do not transfer funds."
+  },
+  {
+    "label": "Prepaid task fraud",
+    "text": "prepaid task recharge merchant task Telegram deposit to unlock earnings",
+    "advice": "Avoid upfront deposits and independently verify the offer."
+  },
+  {
+    "label": "KYC impersonation",
+    "text": "KYC update verify account blocked banking message",
+    "advice": "Open the official banking application directly."
+  },
+  {
+    "label": "Refund QR trick",
+    "text": "scan QR code enter UPI PIN receive refund cashback",
+    "advice": "Do not enter a payment PIN to receive a refund."
   }
 ]
