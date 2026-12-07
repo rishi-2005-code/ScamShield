@@ -39,6 +39,13 @@ The browser extension needs the activeTab and scripting permissions to read the 
 
 Add one exact domain per line to `data/blocked_domains.txt` from a trusted source. No live reputation feeds or external website visits occur. A missing match does not establish safety.
 
+## Scanner reliability and privacy safeguards
+
+- Retrieval includes unknown query terms in the cosine norm, so unrelated words reduce a match instead of being silently discarded. Similarity measures textual overlap, not scam likelihood.
+- Hostnames are validated, Unicode/IDNA indicators normalized consistently, IPv6 addresses canonicalized, and actual parsed hosts shown as non-clickable text. Malformed indicators are ignored. These are local syntax checks, not reputation verification.
+- The Ollama client rejects redirects, disables environment proxies and bounds response size; invalid responses fall back to the deterministic verdict.
+- The local API rejects ambiguous request framing, incomplete payloads, and requests containing both text and image or neither.
+
 ## Tests
 
 ```sh
