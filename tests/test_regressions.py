@@ -23,6 +23,12 @@ class HostnameRegressionTests(unittest.TestCase):
         for host in ("bad..test", "-bad.test", "bad_.test", "bad%20.test", "a"*64+".test"):
             with self.subTest(host=host):
                 self.assertIn("malformed", {f[0] for f in inspect_url("https://"+host, set())[1]})
+    def test_ambiguous_url_separators(self):
+        for url in (r"https://example.test\@other.test/", "https://exa\tmple.test", "https://example.test/\x00"):
+            host, flags = inspect_url(url,set())
+            self.assertEqual(host,"")
+            self.assertIn("malformed",{f[0] for f in flags})
+
     def test_canonical_hosts(self):
         self.assertEqual(canonical_host("EXAMPLE.TEST."), "example.test")
         self.assertEqual(canonical_host("2001:0db8:0:0:0:0:0:1"), "2001:db8::1")

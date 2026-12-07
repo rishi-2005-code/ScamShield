@@ -93,6 +93,11 @@ def indicators():
 def inspect_url(raw, blocked):
     result = []
     try:
+        # Browsers may normalize backslashes or strip control characters before
+        # parsing, while urllib treats them differently. Do not present an
+        # ambiguous destination as a verified hostname.
+        if "\\" in raw or any(ord(ch)<33 or ord(ch)==127 for ch in raw):
+            raise ValueError("ambiguous URL separators")
         parts = urlsplit("https://" + raw if raw.lower().startswith("www.") else raw)
         host = canonical_host(parts.hostname or "")
         if not host or parts.scheme not in ("http", "https"):
