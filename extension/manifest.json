@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "ScamShield Local Scanner",
+  "version": "0.1.0",
+  "description": "Opt-in local scanning of selected text or the current tab URL.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
