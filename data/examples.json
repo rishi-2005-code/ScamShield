@@ -1,0 +1,42 @@
+[
+  {
+    "label": "Credential theft",
+    "text": "Bank verification request asks for OTP password and threatens account suspension",
+    "advice": "Use the bank's official app or number; never share codes."
+  },
+  {
+    "label": "Advance fee fraud",
+    "text": "Unexpected job offer requests registration fee deposit or payment before joining",
+    "advice": "Verify the employer independently and avoid advance payments."
+  },
+  {
+    "label": "Authority impersonation",
+    "text": "Caller pretending to be police customs or tax officer threatens arrest unless money is transferred",
+    "advice": "End the contact and verify with an official public number."
+  },
+  {
+    "label": "Prize fraud",
+    "text": "You won a lottery prize reward gift claim now pay processing charges",
+    "advice": "Verify the promotion independently; never pay to claim an unexpected prize."
+  },
+  {
+    "label": "Remote access",
+    "text": "Technical support asks install AnyDesk TeamViewer share screen remote access",
+    "advice": "Do not grant unsolicited remote access."
+  },
+  {
+    "label": "Payment diversion",
+    "text": "Payment request new bank account changed UPI recipient send money immediately",
+    "advice": "Confirm the recipient using a previously known contact."
+  },
+  {
+    "label": "Hindi credential theft",
+    "text": "बैंक खाता बंद ओटीपी पासवर्ड तुरंत भेजें सत्यापन",
+    "advice": "Never share credentials; verify directly with the bank."
+  },
+  {
+    "label": "Hindi impersonation",
+    "text": "पुलिस गिरफ्तारी पैसे भेजें तुरंत भुगतान",
+    "advice": "Verify independently with the relevant authority."
+  }
+]
