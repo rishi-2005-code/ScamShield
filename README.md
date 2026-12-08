@@ -55,3 +55,7 @@ python3 -m unittest discover -s tests -v
 ## Limitations
 
 The risk score is a heuristic, not a calibrated probability. It is not proof of fraud or safety. The tiny synthetic corpus is not a validated dataset. No automatic payment blocking, mobile call interception, live domain reputation, WHOIS, deepfake detection or production-grade security is claimed. Optional components need separate installation and runtime testing. Independently verify financial requests, and never paste OTPs or passwords.
+
+### Hindi screenshot OCR
+
+For local OCR, install the Tesseract Hindi (`hin`) language data in addition to English. Set `SCAMSHIELD_OCR_LANG=eng+hin` before starting the server to recognize mixed-language screenshots. The default remains `eng`; unsupported settings are rejected. No external OCR service is used. Language selection tests mock the OCR executable; actual recognition requires installed language packs.

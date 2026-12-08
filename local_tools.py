@@ -2,6 +2,7 @@
 import base64
 import binascii
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -77,6 +78,13 @@ def image_dimensions(image):
         raise ValueError("Screenshot dimensions are invalid or too large.")
     return suffix,width,height
 
+def ocr_language():
+    """Select installed Tesseract language packs without accepting arbitrary options."""
+    language=os.environ.get("SCAMSHIELD_OCR_LANG","eng")
+    if language not in ("eng","hin","eng+hin","hin+eng"):
+        raise ValueError("OCR language must be eng, hin, or eng+hin.")
+    return language
+
 def extract_text(encoded):
     if not isinstance(encoded, str) or len(encoded) > 2800000:
         raise ValueError("Screenshot must be at most 2 MB.")
@@ -87,6 +95,7 @@ def extract_text(encoded):
     if len(image) > 2_000_000:
         raise ValueError("Screenshot must be at most 2 MB.")
     suffix, _, _ = image_dimensions(image)
+    language = ocr_language()
     executable = shutil.which("tesseract")
     if not executable:
         raise ValueError("Install Tesseract to enable local OCR.")
@@ -94,7 +103,7 @@ def extract_text(encoded):
         path = Path(directory) / ("image" + suffix)
         path.write_bytes(image)
         try:
-            out = subprocess.run([executable, str(path), "stdout", "-l", "eng"],
+            out = subprocess.run([executable, str(path), "stdout", "-l", language],
                                  capture_output=True, timeout=15, check=True)
         except (subprocess.SubprocessError, OSError):
             raise ValueError("OCR failed or timed out.") from None
