@@ -59,3 +59,5 @@ The risk score is a heuristic, not a calibrated probability. It is not proof of 
 ### Hindi screenshot OCR
 
 For local OCR, install the Tesseract Hindi (`hin`) language data in addition to English. Set `SCAMSHIELD_OCR_LANG=eng+hin` before starting the server to recognize mixed-language screenshots. The default remains `eng`; unsupported settings are rejected. No external OCR service is used. Language selection tests mock the OCR executable; actual recognition requires installed language packs.
+
+URL inspection reports `url_coverage` (unique links found, inspected, and uninspected). Identical extracted links are deduplicated before the 30-link budget is applied; reports explicitly disclose when some links were skipped. This does not establish link safety.

@@ -53,6 +53,17 @@ class HostnameRegressionTests(unittest.TestCase):
     def test_unicode_url_warning(self):
         result = scan("Visit https://bücher.test", {"xn--bcher-kva.test"})
         self.assertTrue({"indicator","idn"} <= {f["id"] for f in result["findings"]})
+    def test_repeated_links_do_not_exhaust_inspection_budget(self):
+        result=scan("https://example.test/ "*40+"https://blocked.test/", {"blocked.test"})
+        self.assertIn("indicator",{f["id"] for f in result["findings"]})
+        self.assertEqual(result["url_coverage"],{"unique_links":2,"inspected":2,"uninspected":0})
+
+    def test_scan_limit_is_disclosed(self):
+        result=scan(" ".join(f"https://site{i}.test/" for i in range(35)), set())
+        self.assertEqual(result["url_coverage"],{"unique_links":35,"inspected":30,"uninspected":5})
+        self.assertIn("not inspected",result["disclaimer"])
+        self.assertEqual(len(result["domains"]),30)
+
     def test_ipv6(self):
         host, flags = inspect_url("https://[2001:db8::1]/", set())
         self.assertEqual(host, "2001:db8::1")

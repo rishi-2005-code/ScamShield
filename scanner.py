@@ -145,8 +145,11 @@ def scan(text, blocked=None):
             add(rule, weight, message)
     domains = []
     blocked = indicators() if blocked is None else normalize_indicators(blocked)
-    for raw in URL.findall(original)[:30]:
-        host, signals = inspect_url(raw.rstrip(".,;!?)"), blocked)
+    # Repeated links should not exhaust the inspection budget.
+    urls = list(dict.fromkeys(raw.rstrip(".,;!?)") for raw in URL.findall(original)))
+    inspected = urls[:30]
+    for raw in inspected:
+        host, signals = inspect_url(raw, blocked)
         if host and host not in domains:
             domains.append(host)
         for signal in signals:
@@ -155,7 +158,9 @@ def scan(text, blocked=None):
     score = min(100, sum(f["weight"] for f in found.values()))
     return {"score": score, "level": "high" if score >= 65 else "review" if score >= 25 else "limited signals",
             "findings": list(found.values()), "domains": domains, "similar_examples": examples,
+            "url_coverage": {"unique_links":len(urls),"inspected":len(inspected),"uninspected":len(urls)-len(inspected)},
             "guidance": ["Never disclose OTPs, passwords or UPI PINs.",
                          "Verify the request using a separately obtained official channel.",
                          "If money was lost, contact your bank and the official cybercrime reporting service promptly."],
-            "disclaimer": "Heuristic warning score, not a probability or a safety guarantee."}
+            "disclaimer": "Heuristic warning score, not a probability or a safety guarantee." +
+                          (" Some unique links were not inspected due to the scan limit." if len(urls)>len(inspected) else "")}
