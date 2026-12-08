@@ -63,7 +63,14 @@ def retrieve(text, examples=None, limit=5):
 
 def canonical_host(host):
     """Return an ASCII hostname, or reject malformed domain labels."""
-    host = host.rstrip(".").lower()
+    if not isinstance(host,str):
+        raise ValueError("Invalid hostname")
+    # IDNA treats these Unicode separators as DNS label boundaries.
+    host = host.translate(str.maketrans("\u3002\uff0e\uff61", "...")).lower()
+    if host.endswith("."):
+        host = host[:-1]
+    if host.endswith("."):
+        raise ValueError("Multiple trailing DNS separators")
     if not host:
         raise ValueError("Empty hostname")
     try:
@@ -76,19 +83,21 @@ def canonical_host(host):
         raise ValueError("Invalid hostname")
     return result
 
+def normalize_indicators(values):
+    hosts = set()
+    for value in values:
+        try:
+            hosts.add(canonical_host(value))
+        except (ValueError, UnicodeError):
+            continue
+    return hosts
+
 def indicators():
     path = DATA / "blocked_domains.txt"
     if not path.exists():
         return set()
-    hosts = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            try:
-                hosts.add(canonical_host(line))
-            except (ValueError, UnicodeError):
-                continue
-    return hosts
+    lines = (line.strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return normalize_indicators(line for line in lines if line and not line.startswith("#"))
 
 def inspect_url(raw, blocked):
     result = []
@@ -135,7 +144,7 @@ def scan(text, blocked=None):
         if re.search(pattern, text):
             add(rule, weight, message)
     domains = []
-    blocked = indicators() if blocked is None else blocked
+    blocked = indicators() if blocked is None else normalize_indicators(blocked)
     for raw in URL.findall(original)[:30]:
         host, signals = inspect_url(raw.rstrip(".,;!?)"), blocked)
         if host and host not in domains:

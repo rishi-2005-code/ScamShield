@@ -32,6 +32,21 @@ class HostnameRegressionTests(unittest.TestCase):
     def test_canonical_hosts(self):
         self.assertEqual(canonical_host("EXAMPLE.TEST."), "example.test")
         self.assertEqual(canonical_host("2001:0db8:0:0:0:0:0:1"), "2001:db8::1")
+    def test_dns_separator_normalization(self):
+        self.assertEqual(canonical_host("example\u3002test\uff0e"),"example.test")
+        for host in ("example.test..","example.test.\u3002","example..test",None):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                canonical_host(host)
+
+    def test_custom_indicators_are_canonical_and_exact(self):
+        blocked = {"BÜCHER.TEST.", "EXAMPLE.TEST", None, "bad..test"}
+        result = scan("https://bücher.test/ https://example.test/", blocked)
+        self.assertIn("indicator",{f["id"] for f in result["findings"]})
+        result = scan("https://sub.example.test/", blocked)
+        self.assertNotIn("indicator",{f["id"] for f in result["findings"]})
+        result = scan("https://example.test/", {"EXAMPLE.TEST."})
+        self.assertIn("indicator",{f["id"] for f in result["findings"]})
+
     def test_unicode_indicator_normalization(self):
         with patch("pathlib.Path.read_text", return_value="BÜCHER.test.\n# comment\nbad..test\n"), patch("pathlib.Path.exists", return_value=True):
             self.assertEqual(indicators(), {"xn--bcher-kva.test"})
