@@ -73,6 +73,8 @@ def canonical_host(host):
         raise ValueError("Multiple trailing DNS separators")
     if not host:
         raise ValueError("Empty hostname")
+    if "%" in host or any(unicodedata.category(c).startswith("C") for c in host):
+        raise ValueError("Ambiguous hostname")
     try:
         return ipaddress.ip_address(host).compressed
     except ValueError:
@@ -105,7 +107,7 @@ def inspect_url(raw, blocked):
         # Browsers may normalize backslashes or strip control characters before
         # parsing, while urllib treats them differently. Do not present an
         # ambiguous destination as a verified hostname.
-        if "\\" in raw or any(ord(ch)<33 or ord(ch)==127 for ch in raw):
+        if "\\" in raw or any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
             raise ValueError("ambiguous URL separators")
         parts = urlsplit("https://" + raw if raw.lower().startswith("www.") else raw)
         host = canonical_host(parts.hostname or "")
