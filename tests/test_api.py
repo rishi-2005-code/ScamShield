@@ -17,12 +17,12 @@ class ApiTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join()
-    def request(self, body, extra=None):
+    def request(self, body, extra=None, *, raw=False):
         connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
         headers = {"Host":"127.0.0.1:8765","Content-Type":"application/json","X-ScamShield":"1"}
         headers.update(extra or {})
         try:
-            connection.request("POST", "/api/scan", json.dumps(body), headers)
+            connection.request("POST", "/api/scan", body if raw else json.dumps(body), headers)
             response = connection.getresponse()
             return response.status, json.loads(response.read())
         finally:
@@ -49,6 +49,16 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.request({"local_ai":False})[0], 400)
     def test_transfer_encoding_rejected(self):
         self.assertEqual(self.request({"text":"hello"}, {"Transfer-Encoding":"chunked"})[0], 400)
+    def test_ambiguous_json_rejected_before_scanning(self):
+        with patch("app.scan") as scanner:
+            for body in ('{"text":"first","text":"second"}',
+                         '{"text":"hello","local_ai":false,"local_ai":true}',
+                         '{"text":"hello","local_ai":NaN}'):
+                with self.subTest(body=body):
+                    self.assertEqual(self.request(body,raw=True)[0],400)
+            self.assertEqual(self.request({"text":"hello","local_ai":"true"})[0],400)
+            scanner.assert_not_called()
+
     def test_invalid_body(self):
         self.assertEqual(self.request([])[0], 400)
 

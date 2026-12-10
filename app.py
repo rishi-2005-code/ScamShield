@@ -13,6 +13,17 @@ EXTENSION_ID = os.environ.get("SCAMSHIELD_EXTENSION_ID", "")
 EXT_ORIGIN = "chrome-extension://" + EXTENSION_ID if re.fullmatch("[a-p]{32}", EXTENSION_ID) else None
 PAGE = Path(__file__).with_name("index.html")
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON request field.")
+        result[key] = value
+    return result
+
+def invalid_constant(value):
+    raise ValueError("Nonfinite JSON values are not supported.")
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -74,9 +85,11 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             if len(raw) != length:
                 return self.reply({"error":"Incomplete request"}, 400)
-            data = json.loads(raw)
+            data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_fields, parse_constant=invalid_constant)
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON object.")
+            if "local_ai" in data and type(data["local_ai"]) is not bool:
+                raise ValueError("local_ai must be a boolean.")
             if ("image" in data) == ("text" in data):
                 raise ValueError("Provide exactly one of text or image.")
             value = extract_text(data["image"]) if "image" in data else data.get("text")
