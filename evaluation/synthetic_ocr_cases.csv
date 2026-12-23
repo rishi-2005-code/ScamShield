@@ -1,0 +1,7 @@
+case_id,layout,text,expected_review
+blank,empty,,no_extracted_text
+simple,plain,"Your appointment is confirmed for Monday.",benign
+payment,plain,"Pay a refundable deposit before starting work.",upfront_fee
+otp,plain,"Your OTP is required to prevent account closure.",credential_request
+multiline,two_lines,"Refund approved. Enter your UPI PIN to receive funds.",payment_review
+hindi,plain,"अपना ओटीपी किसी को न बताएं।",benign
